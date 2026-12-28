@@ -1,0 +1,18 @@
+# Round 2 verification
+
+Run npm test. The suite uses Node's test runner. Twenty synthetic inputs check quote containment, checklist provenance and the five-question limit. Four additional checks cover mixed certainty, exclusions and conflicts, API validation across the fixture set, and Vercel handler behavior including model extraction. Passing these tests does not establish general semantic accuracy.
+
+| Check | Observed result |
+|---|---|
+| Bakery request | Page names retained. ASAP remains unresolved. No orphan “We need it” task. |
+| Coffee shop logo | No software functionality question. |
+| App with conflicting login instructions | App retained. Both login statements flagged for review. |
+| Browser copy | Changing the draft changed the copied full export. |
+| Narrow layout | Request form and checklist reviewed at 390 px in a browser frame. |
+| Public endpoint | An unauthenticated request returned a March 10 date and $800 amount with mode wink. |
+
+Browser observations refer to the initial interface. Model and API checks cover the updated release. No external user study was performed.
+
+## Further checks
+
+Test very long repeated quotes, multiple currencies, implicit deadlines, clipboard permission refusal and multiple unrelated projects. Ask reviewers to independently label expected decisions before measuring accuracy.

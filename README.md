@@ -1,1 +1,46 @@
 # BriefReady
+
+[Open the app](https://briefready-codex.vercel.app/) · [Round 2 report](./Codex_BriefReady_Round2.pdf) · [Architecture](./ARCHITECTURE.md) · [Tests](./TESTING.md)
+
+Team Codex • HackTheFuture • Round 2
+
+BriefReady reviews an English client request before a freelancer estimates the work. The draft keeps unresolved decisions visible. Click any quoted finding to locate the corresponding text in the request.
+
+## Try it in a minute
+
+1. Choose **Website**, **Mobile app** or **Brand design**, or paste up to 5,000 characters. Remove confidential details first.
+2. Select **Analyze request**. Compare Confirmed, Unclear and Missing with the original.
+3. Edit the draft, checklist and questions independently. Verify assumptions with the client.
+4. Use **Copy** for one section, **Copy all** for the whole brief, or download a text file. The full export includes the original request.
+5. Use **History** to reopen a review. Clear history or close the tab to remove session copies.
+
+## Run locally
+
+Use Node.js 22 or 24 and npm. From the project root run:
+
+```sh
+npm ci
+npm test
+npm start
+```
+
+Open http://localhost:3000. Set PORT to change the port. Restart after source edits. The prestart and pretest scripts compile the frontend automatically. No API keys or database are required.
+
+## Deployment
+
+Vercel builds the repository root with npm run build, serves web/ and runs api/analyze.js as a Node function. The local HTTP adapter uses the same review logic. The production release was uploaded directly to Vercel. Future pushes require a connected Git integration or a new deployment.
+
+## Scope and disclosure
+
+ChatGPT/Codex assisted with the design, code, tests, deployment and documentation. The installed wink English model recognizes entities. Handwritten rules assign review categories and rank questions. No hosted generative AI service processes requests. No custom training data, private client records or user interviews were used. The app can miss implied requirements and misread a date or negation. A human should approve every brief.
+
+## Team responsibilities
+
+| Member | Assigned work |
+|---|---|
+| Priyanka R | Team lead, frontend, interaction design and integration |
+| Varsha S | Research, QA, testing and documentation |
+| Sutantu M | NLP and requirement analysis |
+| Subhashree K | Backend and architecture |
+
+These are assigned areas of responsibility. The report distinguishes project-level checks from personal authorship.
