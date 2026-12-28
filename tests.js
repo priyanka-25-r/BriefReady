@@ -60,17 +60,69 @@ test("API validation and response", async () => {
       }),
     );
     if (!text || text.length > 5000) assert.equal(res.status, 400);
-    else {const body=await res.json();assert.equal(body.mode,"wink");assert.deepEqual(body.confirmed,analyze(text,body.entities).confirmed)}
+    else {
+      const body = await res.json();
+      assert.equal(body.mode, "wink");
+      assert.deepEqual(body.confirmed, analyze(text, body.entities).confirmed);
+    }
   }
 });
-import handler from './api/analyze.js'
-test('Vercel API extracts evidence with English model',()=>{
- const res={setHeader(){},status(n){this.code=n;return this},json(data){this.data=data},end(){}}
- const call=(text,method='POST')=>handler({method,headers:{},body:{text}},res)
- call('Build an app by March 10. Our budget is $800.')
- assert.equal(res.code,200)
- assert.ok(res.data.entities.some(x=>x.type==='MONEY'))
- assert.ok(res.data.entities.some(x=>x.type==='DATE'))
- call('');assert.equal(res.code,400)
- call('x','GET');assert.equal(res.code,405)
-})
+import handler from "./api/analyze.js";
+test("Vercel API extracts evidence with English model", () => {
+  const res = {
+    setHeader() {},
+    status(n) {
+      this.code = n;
+      return this;
+    },
+    json(data) {
+      this.data = data;
+    },
+    end() {},
+  };
+  const call = (text, method = "POST") =>
+    handler({ method, headers: {}, body: { text } }, res);
+  call("Build an app by March 10. Our budget is $800.");
+  assert.equal(res.code, 200);
+  assert.ok(res.data.entities.some((x) => x.type === "MONEY"));
+  assert.ok(res.data.entities.some((x) => x.type === "DATE"));
+  call("");
+  assert.equal(res.code, 400);
+  call("x", "GET");
+  assert.equal(res.code, 405);
+});
+import { plain } from "./export.js";
+import { buildPdf } from "./pdf.js";
+import fs from "node:fs";
+test("business brief groups design and asks about budget", () => {
+  const d = analyze(
+    "I need a modern website for my business. Make it attractive and deliver it ASAP.",
+  );
+  assert.deepEqual(d.checklist, ["Business website"]);
+  assert.equal(
+    d.questions.filter((q) => /visual|attractive|modern/i.test(q)).length,
+    1,
+  );
+  assert.ok(d.questions.some((q) => q.includes("budget")));
+  for (const h of ["CONFIRMED", "UNCLEAR", "MISSING"])
+    assert.ok(d.brief.includes(h));
+});
+test("exports use edits and paginate long input", () => {
+  const data = {
+    brief: "CONFIRMED\nEdited scope ₹500",
+    checked: [0],
+    questions: ["Edited question?"],
+    checklist: ["Edited deliverable"],
+    text: "A long request ".repeat(320),
+  };
+  const out = plain(data);
+  for (const s of [
+    "Edited scope ₹500",
+    "[x] Edited deliverable",
+    "Edited question?",
+  ])
+    assert.ok(out.includes(s));
+  const doc = buildPdf(data, fs.readFileSync("web/report-font.ttf", "base64"));
+  assert.ok(doc.getNumberOfPages() > 1);
+  assert.ok(doc.output("arraybuffer").byteLength > 1000);
+});

@@ -1,6 +1,15 @@
 import { review } from "./model.js";
 import fs from "node:fs";
-const files = Object.fromEntries([['/','index.html','text/html'],['/app.js','app.js','text/javascript'],['/app.css','app.css','text/css']].map(([path,file,type])=>[path,[type,fs.readFileSync('web/'+file)]]));
+const files = Object.fromEntries(
+  [
+    ["/report.js", "report.js", "text/javascript"],
+    ["/report-font.ttf", "report-font.ttf", "font/ttf"],
+    ["/font-license.txt", "font-license.txt", "text/plain"],
+    ["/", "index.html", "text/html"],
+    ["/app.js", "app.js", "text/javascript"],
+    ["/app.css", "app.css", "text/css"],
+  ].map(([path, file, type]) => [path, [type, fs.readFileSync("web/" + file)]]),
+);
 export default {
   async fetch(req) {
     const path = new URL(req.url).pathname;

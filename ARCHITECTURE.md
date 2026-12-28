@@ -24,3 +24,7 @@ No request database, raw-text application logging or embedded credentials. Histo
 ## Tooling
 
 React and React DOM 18.3.1, lucide-react 0.468.0, Inter and Manrope via Fontsource, esbuild 0.28.2, Node.js and Vercel Functions. The lockfile records transitive versions. The Round 1 FastAPI/Pydantic proposal changed to JavaScript so the client fallback and server share one implementation. The packaged NLP model avoids per-request provider credentials. No Python runtime is needed.
+
+## Export
+
+export.js maps current edits, checklist states and the original request to report sections. pdf.js uses jsPDF and the DejaVu Sans font in the browser. The build distributes the font license at /font-license.txt. Text export needs no extra request.

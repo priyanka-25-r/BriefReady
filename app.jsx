@@ -1,3 +1,4 @@
+import { plain } from "./export.js";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -256,17 +257,19 @@ function App() {
                   : "[ ] ") + s,
           )
           .join("\n");
-  const full = () =>
-    [
-      "PROJECT BRIEF",
-      section("brief"),
-      "DELIVERABLES",
-      section("checklist"),
-      "CLIENT QUESTIONS",
-      section("questions"),
-      "ORIGINAL REQUEST",
-      data.text,
-    ].join("\n\n");
+  const full = () => plain(data);
+  const [printing, setPrinting] = useState(false);
+  async function pdf() {
+    setPrinting(true);
+    try {
+      const { downloadPdf } = await import("/report.js");
+      await downloadPdf(data);
+    } catch {
+      toast("PDF unavailable. Please retry or download TXT.");
+    } finally {
+      setPrinting(false);
+    }
+  }
   const download = () => {
     let a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([full()], { type: "text/plain" }));
@@ -420,10 +423,18 @@ function App() {
             <div className="row">
               <button
                 className="outline"
+                onClick={pdf}
+                disabled={printing}
+                aria-label="Download PDF"
+              >
+                {printing ? <LoaderCircle className="spin" /> : <Download />}PDF
+              </button>
+              <button
+                className="outline"
                 onClick={download}
                 aria-label="Download text file"
               >
-                <Download />
+                TXT
               </button>
               <button className="primary" onClick={() => copy(full())}>
                 <Copy />
@@ -449,8 +460,20 @@ function App() {
                     </>
                   )}
                 </p>
-                {data.entities?.length>0 && <div className="facts">{data.entities.map(({type,value},i)=><button key={i} onClick={()=>highlight(value)}>{type.toLowerCase()} · {value}</button>)}</div>}
-                <small className="mode">{data.mode==='wink'?'winkNLP + language rules':'Language rules only'}</small>
+                {data.entities?.length > 0 && (
+                  <div className="facts">
+                    {data.entities.map(({ type, value }, i) => (
+                      <button key={i} onClick={() => highlight(value)}>
+                        {type.toLowerCase()} · {value}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <small className="mode">
+                  {data.mode === "wink"
+                    ? "winkNLP + language rules"
+                    : "Language rules only"}
+                </small>
               </section>
               {statuses.map(([k, name, Icon]) => (
                 <section key={k} className={k}>
@@ -669,15 +692,16 @@ function App() {
               </p>
               <h3>2. Check the evidence</h3>
               <p>
-                An English NLP model identifies dates and amounts. Language rules flag explicit details, vague terms and missing
-                decisions. Click a quote to highlight its source. The rules can
-                miss context, so verify each finding.
+                An English NLP model identifies dates and amounts. Language
+                rules flag explicit details, vague terms and missing decisions.
+                Click a quote to highlight its source. The rules can miss
+                context, so verify each finding.
               </p>
               <h3>3. Edit and share</h3>
               <p>
                 Refine the draft, checklist and questions separately. Copy a
-                section or download the complete text. Review history is kept in
-                this tab only.
+                section or download the complete review as PDF or TXT. Review
+                history is kept in this tab only.
               </p>
             </>
           )}

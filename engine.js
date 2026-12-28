@@ -11,7 +11,7 @@ const owner =
 const money =
   /[₹$€£]|\b(?:budget|cost|inr|usd|rupees|eur|gbp|rs\.?|dollars)\b/i;
 const style =
-  /\b(?:design|theme|style|modern|clean|font|colour|color|blue|red|green|yellow|black|white|sleek|minimal|look|professional|beautiful|aesthetic|visual|premium|branding|brand guidelines)\b/i;
+  /\b(?:design|theme|style|attractive|modern|clean|font|colour|color|blue|red|green|yellow|black|white|sleek|minimal|look|professional|beautiful|aesthetic|visual|premium|branding|brand guidelines)\b/i;
 const done =
   /\b(?:approved?|approval|sign.off|acceptance|successful|success criteria|considered done|passes?|accept when|deemed complete|complete when)\b/i;
 const neg =
@@ -72,7 +72,7 @@ function fragments(input) {
   }
   return out;
 }
-export function analyze(input, entities=[]) {
+export function analyze(input, entities = []) {
   const confirmed = [],
     unclear = [],
     missing = [],
@@ -126,14 +126,18 @@ export function analyze(input, entities=[]) {
       continue;
     let match = s.match(vague),
       conflict = conflicts.has(s);
-    const facts=entities.filter(x=>s.includes(x.value))
+    const facts = entities.filter((x) => s.includes(x.value));
     let category = owner.test(s)
       ? 3
-      : money.test(s)||facts.some(x=>x.type==="MONEY")
+      : money.test(s) || facts.some((x) => x.type === "MONEY")
         ? 5
         : done.test(s)
           ? 4
-          : (time.test(s)||facts.some(x=>["DATE","DURATION","TIME"].includes(x.type))) && !scope.test(s)
+          : (time.test(s) ||
+                facts.some((x) =>
+                  ["DATE", "DURATION", "TIME"].includes(x.type),
+                )) &&
+              !scope.test(s)
             ? 2
             : scope.test(s)
               ? 0
@@ -182,7 +186,7 @@ export function analyze(input, entities=[]) {
               ? types[6][2]
               : time.test(s)
                 ? types[2][2]
-                : money.test(s)||facts.some(x=>x.type==="MONEY")
+                : money.test(s) || facts.some((x) => x.type === "MONEY")
                   ? types[5][2]
                   : "Could you clarify what “" +
                     term +
@@ -228,8 +232,12 @@ export function analyze(input, entities=[]) {
       input,
     );
   types.forEach(([label, re, q], i) => {
-    if(i===2&&entities.some(x=>["DATE","DURATION","TIME"].includes(x.type)))return
-    if(i===5&&entities.some(x=>x.type==="MONEY"))return
+    if (
+      i === 2 &&
+      entities.some((x) => ["DATE", "DURATION", "TIME"].includes(x.type))
+    )
+      return;
+    if (i === 5 && entities.some((x) => x.type === "MONEY")) return;
     if (
       i === 1 &&
       /logo|brand guidelines|flyer|poster/i.test(input) &&
@@ -245,7 +253,7 @@ export function analyze(input, entities=[]) {
     )
       return;
     add(missing, label, "", "To be confirmed");
-    ask(q, [0, 1, 2, 3, 4, 6, 5][i]);
+    ask(q, [0, 1, 2, 4, 5, 2, 3][i]);
   });
   if (
     /\b(?:website|site)\b/i.test(input) &&
@@ -269,6 +277,30 @@ export function analyze(input, entities=[]) {
     add(missing, "Payment method", "", "To be confirmed");
     ask("Which payment methods or gateway should we support?", 1);
   }
+  const describe = (value) =>
+    /^website for (my|our) business[.!]?$/i.test(value)
+      ? "Business website"
+      : value;
+  const design = [
+    ...new Set(
+      unclear
+        .filter((x) => x.label === "Visual direction")
+        .map((x) => x.quote.match(vague)?.[0] || x.quote),
+    ),
+  ];
+  const pending = unclear
+    .filter((x) => x.label !== "Visual direction")
+    .map((x) => x.label + " — " + x.quote);
+  if (design.length)
+    pending.unshift(
+      "Visual direction — " +
+        design.map((t) => "“" + t + "”").join(" and ") +
+        (design.length === 1 ? " needs a reference." : " need a reference."),
+    );
+  const block = (title, lines) =>
+    title +
+    "\n" +
+    (lines.length ? lines.map((s) => "• " + s).join("\n") : "None identified.");
   const qs = questions
     .sort((a, b) => a.rank - b.rank)
     .slice(0, 5)
@@ -277,12 +309,18 @@ export function analyze(input, entities=[]) {
     confirmed,
     unclear,
     missing,
-    checklist,
+    checklist: checklist.map(describe),
     questions: qs,
     brief: [
-      ...confirmed.map((x) => x.label + " — " + x.quote),
-      ...unclear.map((x) => "To be confirmed — " + x.label + ": " + x.quote),
-      ...missing.map((x) => x.label + " — To be confirmed"),
-    ].join("\n"),
+      block(
+        "CONFIRMED",
+        confirmed.map((x) => x.label + " — " + describe(x.quote)),
+      ),
+      block("UNCLEAR", pending),
+      block(
+        "MISSING",
+        missing.map((x) => x.label),
+      ),
+    ].join("\n\n"),
   };
 }

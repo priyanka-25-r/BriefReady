@@ -16,3 +16,7 @@ Browser observations refer to the initial interface. Model and API checks cover 
 ## Further checks
 
 Test very long repeated quotes, multiple currencies, implicit deadlines, clipboard permission refusal and multiple unrelated projects. Ask reviewers to independently label expected decisions before measuring accuracy.
+
+## Export checks
+
+Two additional tests check grouped visual questions and budget prioritization, then edited text, checked items and multi-page generation. The suite now contains 26 tests.

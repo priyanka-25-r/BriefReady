@@ -11,7 +11,7 @@ BriefReady reviews an English client request before a freelancer estimates the w
 1. Choose **Website**, **Mobile app** or **Brand design**, or paste up to 5,000 characters. Remove confidential details first.
 2. Select **Analyze request**. Compare Confirmed, Unclear and Missing with the original.
 3. Edit the draft, checklist and questions independently. Verify assumptions with the client.
-4. Use **Copy** for one section, **Copy all** for the whole brief, or download a text file. The full export includes the original request.
+4. Use **Copy** for one section, **Copy all** for the whole brief, or download a color-coded PDF or TXT file. The full export includes the original request.
 5. Use **History** to reopen a review. Clear history or close the tab to remove session copies.
 
 ## Run locally
@@ -44,3 +44,7 @@ ChatGPT/Codex assisted with the design, code, tests, deployment and documentatio
 | Subhashree K | Backend and architecture |
 
 These are assigned areas of responsibility. The report distinguishes project-level checks from personal authorship.
+
+## Export formats
+
+The PDF module and DejaVu Sans font load on demand. jsPDF generates the report in the browser. Keep CONFIRMED, UNCLEAR and MISSING on separate lines to retain color-coded headings. Both formats include the original client message. Review it before sharing. For older reviews, reanalyze the original to get the new layout. Save any manual edits first.
