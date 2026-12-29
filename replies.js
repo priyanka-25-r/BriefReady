@@ -29,6 +29,7 @@ export function confirmAnswer(data, index, reply, task = "") {
   };
   const result = {
     ...data,
+    pending: data.pending?.filter((r) => r.question !== question),
     prompts,
     questions: data.questions.filter((_, i) => i !== index),
     confirmed: [...data.confirmed, row],

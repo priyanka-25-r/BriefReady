@@ -36,3 +36,7 @@ insights.js groups findings by exact label. The numerator counts labels with con
 ## Client clarification
 
 The server ranks prompts and returns up to five active questions plus metadata for queued follow-ups. Each open finding refers to the original generated prompt. A reviewer can rephrase a question while retaining its topic. Use a new question to change topics. replies.js records the client decision locally, retires the linked findings, appends any approved checklist entry and promotes a queued prompt. The original text stays unchanged. PDF and TXT include the decision log. Replies are assertions from the reviewer. The placeholder filter does not verify their accuracy. Manual draft changes take precedence, so check edited lines for stale wording before sharing.
+
+## Question exchange and optional suggestions
+
+collaboration.js serializes selected questions in the URL fragment. The client page renders validated strings as text. Imported replies must match an open question exactly and remain unapproved until a reviewer confirms them. This exchange does not authenticate respondents. Initial brief and score snapshots support comparison. Deferred work and recurring charges receive separate handling in engine.js. If the browser exposes the Prompt API, a reviewer can request a second opinion from a ready local model. Only a question accompanied by a literal source substring is offered, and it requires manual acceptance. No hosted LLM calls or model downloads are initiated.

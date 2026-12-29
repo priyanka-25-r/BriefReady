@@ -1150,3 +1150,108 @@ dialog .sub {
     transition: none;
   }
 }
+.clientPage {
+  max-width: 720px;
+  margin: 6vh auto;
+  padding: 0 18px;
+}
+.clientPage h1 {
+  font-size: 28px;
+  color: var(--violet);
+  letter-spacing: -0.03em;
+  margin-bottom: 24px;
+}
+.clientPage section {
+  padding: clamp(18px, 4vw, 36px);
+  box-shadow: 0 14px 52px var(--shadow);
+}
+.clientPage p,
+.exchange p,
+.choices p {
+  color: var(--muted);
+  margin: 10px 0 16px;
+  font-size: 14px;
+}
+.clientPage label,
+.exchange label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.clientPage textarea,
+.exchange textarea {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 80px;
+  font:
+    400 16px/1.5 Inter,
+    sans-serif;
+  background: var(--paper);
+}
+.exchange details {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.exchange summary,
+.comparison summary {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--violet);
+  cursor: pointer;
+}
+.exchange label {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  font-size: 14px;
+}
+.exchange input {
+  accent-color: var(--violet);
+  flex-shrink: 0;
+}
+.exchange .outline,
+.choices button {
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-top: 8px;
+  text-align: left;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.choices button {
+  display: block;
+  width: 100%;
+}
+.choices button[aria-pressed="true"] {
+  border-color: var(--violet);
+  color: var(--violet);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.pair > div {
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 12px;
+}
+.pair pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    400 14px/1.6 Inter,
+    sans-serif;
+}
+@media (max-width: 700px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

@@ -28,3 +28,7 @@ Two additional tests check grouped visual questions and budget prioritization, t
 ## Clarification release
 
 38 tests pass. Six additional checks cover updating the draft and score, retaining independent conflicts, preserving manual changes, rejecting placeholders, tailoring prompts and comparing shorthand amounts. In local Chromium at 1366, 390 and 320 px, the Mixed signals example changed from 44% to 56% after confirming the checkout decision. Clipboard and downloads were exercised after editing the result.
+
+## Sharing and comparison release
+
+43 passing checks. The five additions cover Unicode question links, malformed and unmatched replies, deferred scope, recurring charges and a simulated model with both genuine and fabricated quotes. No physical-device language model was evaluated. Chromium checks at 1366, 390 and 320 px used separate browser contexts for the reviewer and the client. Confirmed question selection, reply transfer, preview before confirmation, comparison, copying and downloads.

@@ -95,11 +95,250 @@ function SourceText({ text, unclear, quote }) {
   );
 }
 
+import {
+  questionLink,
+  parseQuestions,
+  readAnswers,
+  suggestQuestion,
+} from "./collaboration.js";
+function ClientPage() {
+  const questions = parseQuestions(location.hash);
+  const [answers, set] = useState({}),
+    [output, write] = useState(""),
+    [sent, status] = useState(false);
+  return (
+    <main className="clientPage">
+      <h1>BriefReady</h1>
+      <section>
+        <h2>
+          {questions.length
+            ? "A few project decisions"
+            : "Invalid question link"}
+        </h2>
+        {questions.length > 0 && (
+          <>
+            <p>
+              Answer what you know. Skip undecided items. Avoid sensitive
+              details. Your replies stay here until you send them back.
+            </p>
+            {questions.map((q, i) => (
+              <label key={i}>
+                {i + 1}. {q}
+                <textarea
+                  aria-label={"Reply " + (i + 1)}
+                  maxLength={600}
+                  rows={2}
+                  onChange={(e) => {
+                    write("");
+                    status(false);
+                    set({ ...answers, [i]: e.target.value });
+                  }}
+                />
+              </label>
+            ))}
+            <button
+              className="primary"
+              disabled={!Object.values(answers).some((v) => v.trim())}
+              onClick={async () => {
+                const text = JSON.stringify({
+                  answers: questions
+                    .map((question, i) => ({
+                      question,
+                      answer: answers[i]?.trim(),
+                    }))
+                    .filter((x) => x.answer),
+                });
+                write(text);
+                try {
+                  await navigator.clipboard.writeText(text);
+                  status(true);
+                } catch {
+                  status(false);
+                }
+              }}
+            >
+              Copy replies
+            </button>
+            {output && (
+              <>
+                <p role="status">
+                  {sent
+                    ? "Copied. Send the copied text back to the person who sent this link."
+                    : "Copy this text and send it back to the requester."}
+                </p>
+                <textarea readOnly value={output} aria-label="Reply text" />
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
+function Exchange({ data, copy, change, toast }) {
+  const [omit, toggle] = useState([]),
+    [packet, set] = useState(""),
+    [message, say] = useState(""),
+    [suggestion, offer] = useState(null),
+    [busy, load] = useState(false);
+  return (
+    <div className="exchange">
+      <details>
+        <summary>Share questions &amp; import replies</summary>
+        <p>
+          Anyone with the link can read the selected questions, including any
+          quotes. Remove sensitive details first. Links cannot be revoked.
+        </p>
+        {data.questions.map((q, i) => (
+          <label key={i}>
+            <input
+              type="checkbox"
+              checked={!omit.includes(q)}
+              onChange={() =>
+                toggle(
+                  omit.includes(q) ? omit.filter((x) => x !== q) : [...omit, q],
+                )
+              }
+            />
+            {q}
+          </label>
+        ))}
+        <button
+          className="outline"
+          onClick={() => {
+            try {
+              copy(
+                questionLink(
+                  location.origin,
+                  data.questions.filter((q) => !omit.includes(q)),
+                ),
+              );
+            } catch (e) {
+              say(e.message);
+            }
+          }}
+        >
+          Copy client link
+        </button>
+        <textarea
+          aria-label="Import replies"
+          placeholder="Paste the client’s copied replies here…"
+          value={packet}
+          onChange={(e) => set(e.target.value)}
+          maxLength={20000}
+        />
+        <button
+          className="outline"
+          disabled={!packet.trim()}
+          onClick={() => {
+            try {
+              const rows = readAnswers(packet, data.questions);
+              change({ pending: rows });
+              set("");
+              say(
+                rows.length +
+                  " matched. Open each “Review client reply” below to review and confirm.",
+              );
+            } catch (e) {
+              say(e.message);
+            }
+          }}
+        >
+          Review replies
+        </button>
+        <small role="status">{message}</small>
+      </details>
+      {globalThis.LanguageModel && (
+        <details>
+          <summary>On-device AI second opinion</summary>
+          <p>
+            Uses an installed model to suggest one extra question. Check its
+            source before adding.
+          </p>
+          <button
+            className="outline"
+            disabled={busy}
+            onClick={async () => {
+              load(true);
+              try {
+                offer(await suggestQuestion(data));
+              } catch {
+                toast("No verified suggestion available on this device.");
+              } finally {
+                load(false);
+              }
+            }}
+          >
+            {busy ? "Checking…" : "Suggest a question"}
+          </button>
+          {suggestion && (
+            <>
+              <p>“{suggestion.quote}”</p>
+              <b>{suggestion.question}</b>
+              <button
+                className="outline"
+                onClick={() => {
+                  const prompts = [...(data.prompts || [])];
+                  prompts.splice(data.questions.length, 0, {
+                    text: "",
+                    label: "Client decision",
+                    id: Date.now(),
+                  });
+                  change({
+                    prompts,
+                    questions: [...data.questions, suggestion.question],
+                  });
+                  offer(null);
+                }}
+              >
+                Add question
+              </button>
+            </>
+          )}
+        </details>
+      )}
+    </div>
+  );
+}
+function Comparison({ data }) {
+  const before = data.baseline;
+  if (!before || !data.replies?.length) return null;
+  const now = assess(data);
+  return (
+    <details className="comparison">
+      <summary>
+        Compare changes · {before.score}% → {now.score}%
+      </summary>
+      <div className="pair">
+        {[before, { ...now, brief: data.brief }].map((item, i) => (
+          <div key={i}>
+            <strong>
+              {i ? "Current brief" : "Initial draft"} · {item.score}%
+            </strong>
+            <p>
+              {item.settled} of {item.fields.length} topics settled
+            </p>
+            <pre>{item.brief}</pre>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function Reply({ data, index, apply }) {
-  const [answer, setAnswer] = useState(""),
+  const pending = data.pending?.find(
+    (r) => r.question === data.questions[index],
+  );
+
+  const [answer, setAnswer] = useState(pending?.answer || ""),
     [error, setError] = useState(""),
     [task, setTask] = useState(null);
   const meta = data.prompts?.[index];
+  const choices =
+    meta?.label === "Conflicting details"
+      ? data.unclear.filter((x) => x.prompt === meta.text).map((x) => x.quote)
+      : [];
   const proposed =
     [
       "Functionality",
@@ -115,9 +354,23 @@ function Reply({ data, index, apply }) {
     !/^(no|none|exclude|without|do not|don't|skip)\b/i.test(answer.trim())
       ? answer
       : "";
+  let preview;
+  if (choices.length && answer.trim()) {
+    try {
+      preview = assess(
+        confirmAnswer(data, index, answer, task ?? proposed),
+      ).score;
+    } catch {}
+  }
   return (
     <details className="reply">
-      <summary>Record client answer</summary>
+      <summary>
+        {pending
+          ? "Review client reply"
+          : choices.length
+            ? "Resolve conflict · record answer"
+            : "Record client answer"}
+      </summary>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -128,6 +381,29 @@ function Reply({ data, index, apply }) {
           }
         }}
       >
+        {choices.length > 0 && (
+          <div className="choices">
+            <strong>Which instruction did the client approve?</strong>
+            <p>
+              Choose a source quote or enter the agreed wording. Nothing changes
+              until you confirm.
+            </p>
+            {choices.map((q) => (
+              <button
+                type="button"
+                key={q}
+                aria-pressed={answer === q}
+                onClick={() => {
+                  setAnswer(q);
+                  setTask("");
+                  setError("");
+                }}
+              >
+                “{q}”
+              </button>
+            ))}
+          </div>
+        )}
         <label>
           Client decision · {meta?.label || "Custom question"}
           <textarea
@@ -153,6 +429,11 @@ function Reply({ data, index, apply }) {
             placeholder="Optional deliverable"
           />
         </label>
+        {preview !== undefined && (
+          <b>
+            Readiness if confirmed · {assess(data).score}% → {preview}%
+          </b>
+        )}
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={!answer.trim()}>
           <Check /> Confirm &amp; update brief
@@ -255,6 +536,7 @@ function Snapshot({ data, showQuestions }) {
           </div>
         </div>
       </details>
+      <Comparison data={data} />
       {data.questions[0] && (
         <button className="firstAsk" onClick={showQuestions}>
           <span>Ask first</span>
@@ -407,7 +689,13 @@ function App() {
       result = analyze(text);
       toast("Server unavailable. Reviewed locally.");
     }
-    update({ ...result, text, id: Date.now(), checked: [] });
+    update({
+      ...result,
+      baseline: { ...assess(result), brief: result.brief },
+      text,
+      id: Date.now(),
+      checked: [],
+    });
     select("brief");
     highlight("");
     loading(false);
@@ -793,6 +1081,15 @@ function App() {
                       the proposed checklist item before saving.
                     </div>
                   )}
+                  {tab === "questions" && (
+                    <Exchange
+                      key={data.id}
+                      data={data}
+                      change={change}
+                      copy={copy}
+                      toast={toast}
+                    />
+                  )}
                   {!data[tab].length && (
                     <p>
                       {tab === "questions"
@@ -863,6 +1160,10 @@ function App() {
                       </div>
                       {tab === "questions" && (
                         <Reply
+                          key={
+                            data.pending?.find((r) => r.question === s)
+                              ?.answer || "empty"
+                          }
                           data={data}
                           index={i}
                           apply={(next) => {
@@ -1007,4 +1308,6 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  location.hash.startsWith("#ask=") ? <ClientPage /> : <App />,
+);

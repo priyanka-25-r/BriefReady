@@ -51,6 +51,12 @@ The PDF module and DejaVu Sans font load on demand. jsPDF generates the report i
 
 ## Demo for judges
 
-Choose **Mixed signals** and analyze. Open **Score breakdown & risks**. Four of nine distinct topics are settled (44%). Select **Unclear**, then either checkout quote to see the conflicting instruction in context. The checklist excludes checkout and tentative reviews. **Ask first** opens the editable question about checkout. Choose **Record client answer**, enter “No checkout at launch”, then confirm. Readiness rises to 56%. Review suggested deliverables before saving. The PDF includes decisions, remaining questions and the original request.
+Choose **Mixed signals** and analyze. Open **Score breakdown & risks**. Four of nine distinct topics are settled (44%). Select **Unclear**, then either checkout quote to see the conflicting instruction in context. The checklist excludes checkout and tentative reviews. **Ask first** opens the editable question about checkout. Choose **Resolve conflict**, enter “No checkout at launch”, then confirm. Readiness rises to 56%. Review suggested deliverables before saving. The PDF includes decisions, remaining questions and the original request.
 
 For reviews created before the client-answer update, save your edits and reanalyze the original first. Older history entries lack question-to-finding links.
+
+## Client review
+
+Under Questions, expand **Share questions & import replies**. Select non-sensitive questions. Open the copied link in another browser, answer one question and choose Copy replies. Return the copied text to the reviewer via an agreed channel. Paste it in the original review and choose Review replies. Verify who sent the reply before confirming it. Compare changes shows the initial and current briefs after confirmation.
+
+Links are readable by anyone who has them and cannot expire or be revoked. They contain the questions, which can include quoted text. No server inbox is involved. Optional on-device suggestions require a browser exposing LanguageModel with a compatible English model already installed. The core workflow runs without it.

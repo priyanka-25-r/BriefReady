@@ -231,3 +231,52 @@ test("equivalent shorthand amounts do not produce false budget conflicts", () =>
     ),
   );
 });
+import {
+  questionLink,
+  parseQuestions,
+  readAnswers,
+  suggestQuestion,
+} from "./collaboration.js";
+test("links include selected questions and support Unicode", () => {
+  const q = ["Budget ₹12,000?", "A & B #1?"];
+  const url = new URL(questionLink("https://example.org", q));
+  assert.deepEqual(parseQuestions(url.hash), q);
+  assert.equal(url.search, "");
+  assert.deepEqual(parseQuestions("#ask=%zz"), []);
+  assert.throws(() => questionLink("https://example.org", []));
+});
+test("reply import filters unknown questions and rejects invalid data", () => {
+  const good = { question: "Deadline?", answer: "12 June" };
+  assert.deepEqual(
+    readAnswers(
+      JSON.stringify({ answers: [good, { question: "other", answer: "bad" }] }),
+      ["Deadline?"],
+    ),
+    [good],
+  );
+  assert.throws(() => readAnswers("{}", ["Deadline?"]));
+});
+test("deferred features stay out of the launch checklist", () => {
+  const d = analyze("Build a website with booking and payments later.");
+  assert.ok(d.checklist.includes("booking"));
+  assert.ok(!d.checklist.some((x) => x.includes("payments")));
+  assert.ok(d.unclear.some((x) => x.quote.includes("payments")));
+});
+test("monthly costs do not conflict with the build budget", () => {
+  const d = analyze("Budget ₹50,000. Hosting ₹500 per month.");
+  assert.ok(!d.unclear.some((x) => x.label === "Conflicting details"));
+});
+test("optional model suggestion requires exact source evidence", async () => {
+  const model = (quote) => ({
+    availability: async () => "available",
+    create: async () => ({
+      prompt: async () =>
+        JSON.stringify({ quote, question: "Who approves the logo?" }),
+      destroy() {},
+    }),
+  });
+  const d = fixture("Make a logo.");
+  assert.equal((await suggestQuestion(d, model("logo"))).quote, "logo");
+  await assert.rejects(suggestQuestion(d, model("invented")));
+  await assert.rejects(suggestQuestion(d, null));
+});

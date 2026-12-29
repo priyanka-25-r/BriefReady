@@ -60,7 +60,11 @@ function fragments(input) {
     const unsure =
       /\b(may(?!\s+\d)|maybe|possibly|might|could|optional|considering|if possible|not sure|or)\b/i.test(
         line.replace(/\d+ May\b/gi, ""),
-      ) || line.endsWith("?");
+      ) ||
+      line.endsWith("?") ||
+      /\b(?:phase (?:two|2)|future release|after launch|nice to have|eventually|down the road|not at launch)\b/i.test(
+        line,
+      );
     const split = line.split(
       /(?:,\s*|\s+)(?=(?:and )?(?:maybe|possibly|optional|if possible|no (?:login|checkout|payments?|quizzes|enrollment|certificates|lessons)|we might)\b)/i,
     );
@@ -68,6 +72,14 @@ function fragments(input) {
       split.forEach((part) =>
         out.push(...fragments(part.replace(/^and /i, ""))),
       );
+      continue;
+    }
+    // Keep an undecided add-on separate from a committed deliverable.
+    const later = line.split(
+      /(?:,\s*|\s+and\s+|\s+with\s+)(?=(?:maybe |possibly |optional |eventually |(?:[\w-]+ ){1,4}(?:later|after launch|in phase (?:two|2))\b))/i,
+    );
+    if (later.length > 1 && !neg.test(line)) {
+      for (const item of later) out.push(...fragments(item));
       continue;
     }
     if (unsure || neg.test(line) || owner.test(line)) {
@@ -125,7 +137,16 @@ export function analyze(input, entities = []) {
     /(?:₹|\$|€|£|inr\b|usd\b|budget(?: is| of)?[: ]+)\s*(\d[\d,]*(?:\.\d+)?[kK]?)/i,
     /\b(?:by|due|deadline|launch|delivery)(?: is| on| for)?[:\s]+(\d+[-/]\d+[-/]\d+|\d+\s+[a-z]+(?:\s+\d{4})?|[a-z]+\s+\d+(?:,?\s+\d{4})?)/i,
   ]) {
-    const found = parts.filter(([s]) => re.test(s));
+    const found = parts.filter(
+      ([s]) =>
+        re.test(s) &&
+        !(
+          re.source.includes("₹") &&
+          /\b(?:per month|monthly|per year|annually|per user|per hour)\b/i.test(
+            s,
+          )
+        ),
+    );
     if (
       new Set(
         found.map(([s]) =>
@@ -277,6 +298,7 @@ export function analyze(input, entities = []) {
         )
       )
         continue;
+      if (/\b(?:later|after launch|phase two|phase 2)\b/i.test(s)) continue;
       let noun = s.match(
         /\b(?:(?:\d+)[ -]page )?(?:(?:bakery|business|mobile|web|e-?commerce|portfolio|restaurant|shopping|travel|fitness|food delivery|online|landing) )*(?:website|site|app(?:lication)?|store|portal|platform|dashboard|logo|page|video|brochure|poster|design|flyer|system|report|chatbot|blog|tool|form|shop|presentation|newsletter|campaign|game)\b/i,
       )?.[0];
