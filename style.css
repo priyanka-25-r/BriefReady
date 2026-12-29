@@ -1039,3 +1039,114 @@ dialog .sub {
     margin-top: 44px;
   }
 }
+.original mark.riskQuote {
+  background: #fff0c1;
+  color: #653e04;
+  border-bottom: 1px dotted #cc8515;
+  border-radius: 3px;
+  padding: 0;
+}
+.dark .original mark.riskQuote {
+  background: #554020;
+  color: #ffe4a4;
+}
+.original mark.selectedQuote {
+  color: var(--paper);
+  background: var(--violet);
+}
+.riskKey {
+  display: block;
+  margin: 12px 0;
+  font-size: 12px;
+}
+.guide,
+.reply form,
+.decisions > div {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 15px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.reply {
+  margin: -8px 0 22px 24px;
+}
+.reply summary {
+  color: var(--violet);
+  font-weight: 650;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 5px 0;
+}
+.reply form,
+.decisions > div,
+.editor .draft,
+.guide {
+  animation: enter 0.26s ease-out;
+}
+.reply form {
+  margin-top: 8px;
+  display: grid;
+  gap: 14px;
+}
+.reply label {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  min-width: 0;
+}
+.reply textarea,
+.reply input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 12px;
+  border: 1px solid var(--line);
+  font:
+    400 15px/1.45 Inter,
+    sans-serif;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.reply label small {
+  display: inline;
+  margin-left: 4px;
+  font-weight: 400;
+}
+.reply .primary {
+  padding: 12px;
+  font-size: 14px;
+  white-space: normal;
+  height: auto;
+}
+.decisions {
+  margin-top: 24px;
+}
+.decisions > div {
+  margin-top: 10px;
+}
+.decisions p {
+  margin-top: 6px;
+}
+@media (max-width: 620px) {
+  .reply {
+    margin-left: 0;
+  }
+  .reply textarea,
+  .reply input {
+    font-size: 16px;
+  }
+}
+.dial circle + circle {
+  transition: stroke-dashoffset 0.55s ease-out;
+}
+.meter u {
+  transition: width 0.45s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter u,
+  .dial circle + circle {
+    transition: none;
+  }
+}

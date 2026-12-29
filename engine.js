@@ -5,7 +5,7 @@ const time =
 const scope =
   /\b(?:web\s?site|site|web|app(?:lication)?|portal|page|platform|system|store|dashboard|logo|brand(?:ing)?|redesign|tool|api|bot|video|campaign|blog|portfolio|shop|flyer|report|prototype|poster|interface|software|game|presentation|design|brochure|animation|newsletter|crm|integration|plugin|landing|service|management|tracker|chatbot|e-?commerce|extension|marketplace|product|template|database|booklet|illustration|identity|automation|script|model|deck|banner|booking|form|calculator|resume|mockup|shopify|wordpress)s?\b/i;
 const feature =
-  /\b(?:log.?in|sign.?in|sign.?up|search|cart|checkout|payments?|booking|reservations?|filter|export|upload|contact|features?|menu|notifications?|analytics|orders?|tracking|gallery|subscription|reports?|support|messaging|chat|admin|integrat\w*|registration|authentication|responsive|mobile.friendly|dark mode|email|stripe|paypal|inventory|user accounts?|download|multilingual|reviews?|map|scheduling|reminders?|sharing|password|profiles?|social media|calendar|wishlist|metrics|forms?|faq|home|about|pricing|catalog)\b/i;
+  /\b(?:log.?in|sign.?in|sign.?up|search|cart|checkout|payments?|quizzes|enrollment|certificates|lessons|booking|reservations?|filter|export|upload|contact|features?|menu|notifications?|analytics|orders?|tracking|gallery|subscription|reports?|support|messaging|chat|admin|integrat\w*|registration|authentication|responsive|mobile.friendly|dark mode|email|stripe|paypal|inventory|user accounts?|download|multilingual|reviews?|map|scheduling|reminders?|sharing|password|profiles?|social media|calendar|wishlist|metrics|forms?|faq|home|about|pricing|catalog)\b/i;
 const owner =
   /\b(?:supply|send|provide|supplies|provided|handle|responsible|owns?|share|prepare|write|give|furnish|have (?:the |our )?(?:copy|content|photos|images|assets))\b/i;
 const money =
@@ -62,7 +62,7 @@ function fragments(input) {
         line.replace(/\d+ May\b/gi, ""),
       ) || line.endsWith("?");
     const split = line.split(
-      /(?:,\s*|\s+)(?=(?:and )?(?:maybe|possibly|optional|if possible|no (?:login|checkout|payments?)|we might)\b)/i,
+      /(?:,\s*|\s+)(?=(?:and )?(?:maybe|possibly|optional|if possible|no (?:login|checkout|payments?|quizzes|enrollment|certificates|lessons)|we might)\b)/i,
     );
     if (split.length > 1) {
       split.forEach((part) =>
@@ -95,9 +95,11 @@ export function analyze(input, entities = []) {
     conflicts = new Set(),
     reasons = new Map();
   for (const re of [
-    /\blogin\b/i,
+    /\b(?:log[ -]?in|sign[ -]?in)\b/i,
     /\bcheckout\b/i,
     /\bpayments?\b/i,
+    /\b(?:chatbot|live chat)\b/i,
+    /\b(?:notifications?)\b/i,
     /\bbooking\b/i,
     /\bregistration\b/i,
     /\bcontact form\b/i,
@@ -120,13 +122,19 @@ export function analyze(input, entities = []) {
   }
   for (const re of [
     /\b(\d+)[ -]pages?\b/i,
-    /(?:₹|\$|€|£|inr\s*)([\d,]+)/i,
-    /\b(?:by|due|deadline[: ]*)\s+(\d+\s+\w+|\w+\s+\d+|\d+[-/]\d+[-/]\d+)/i,
+    /(?:₹|\$|€|£|inr\b|usd\b|budget(?: is| of)?[: ]+)\s*(\d[\d,]*(?:\.\d+)?[kK]?)/i,
+    /\b(?:by|due|deadline|launch|delivery)(?: is| on| for)?[:\s]+(\d+[-/]\d+[-/]\d+|\d+\s+[a-z]+(?:\s+\d{4})?|[a-z]+\s+\d+(?:,?\s+\d{4})?)/i,
   ]) {
     const found = parts.filter(([s]) => re.test(s));
     if (
       new Set(
-        found.map(([s]) => s.match(re)[1].toLowerCase().replaceAll(",", "")),
+        found.map(([s]) =>
+          s
+            .match(re)[1]
+            .toLowerCase()
+            .replaceAll(",", "")
+            .replace(/^(\d+)k$/, "$1000"),
+        ),
       ).size > 1
     )
       found.forEach(([s]) => {
@@ -140,13 +148,21 @@ export function analyze(input, entities = []) {
                 ? "budget"
                 : "deadline") +
             " should we use — " +
-            [...new Set(found.map(([t]) => t.match(re)[0]))].join(" or ") +
+            [
+              ...new Set(
+                found.map(
+                  ([t]) => t.match(re)[re.source.includes("deadline") ? 1 : 0],
+                ),
+              ),
+            ].join(" or ") +
             "?",
         );
       });
   }
-  const ask = (q, rank) => {
-    if (!questions.some((x) => x.text === q)) questions.push({ text: q, rank });
+  const ask = (q, rank, finding) => {
+    if (finding) finding.prompt = q;
+    if (!questions.some((x) => x.text === q))
+      questions.push({ text: q, rank, label: finding?.label });
   };
   const add = (arr, label, quote, detail) => {
     if (quote && !input.includes(quote)) return;
@@ -204,6 +220,7 @@ export function analyze(input, entities = []) {
       const term = match?.[0] || s.slice(0, 85);
       const visual =
         style.test(term) || /simple|nice|beautiful|cool/i.test(term);
+      const previousCount = unclear.length;
       add(
         unclear,
         conflict
@@ -222,6 +239,7 @@ export function analyze(input, entities = []) {
               ? "Clarify what “" + term + "” means."
               : "Needs a more specific decision.",
       );
+      if (previousCount === unclear.length) continue;
       ask(
         conflict
           ? reasons.get(s)
@@ -247,6 +265,7 @@ export function analyze(input, entities = []) {
             : unsure
               ? 1.8
               : 2,
+        unclear.at(-1),
       );
       if (
         unsure ||
@@ -309,21 +328,29 @@ export function analyze(input, entities = []) {
     )
       return;
     add(missing, label, "", "To be confirmed");
-    ask(q, [0, 1, 2, 4, 5, 2, 3][i]);
+    ask(q, [0, 1, 2, 4, 5, 2, 3][i], missing.at(-1));
   });
   if (
     /\b(?:website|site)\b/i.test(input) &&
     !/\b(?:pages?|sections?|home|menu|about|contact)\b/i.test(input)
   ) {
     add(missing, "Page list", "", "To be confirmed");
-    ask("Which pages or sections should the website include?", 1);
+    ask(
+      "Which pages or sections should the website include?",
+      1,
+      missing.at(-1),
+    );
   }
   if (
     /\bcontact\b/i.test(input) &&
     !/form|details only|email link/i.test(input)
   ) {
     add(missing, "Contact method", "", "To be confirmed");
-    ask("Should visitors use a contact form or see contact details only?", 1);
+    ask(
+      "Should visitors use a contact form or see contact details only?",
+      1,
+      missing.at(-1),
+    );
   }
   if (
     confirmed.some(
@@ -332,7 +359,11 @@ export function analyze(input, entities = []) {
     !/stripe|paypal|razorpay|paytm|upi/i.test(input)
   ) {
     add(missing, "Payment method", "", "To be confirmed");
-    ask("Which payment methods or gateway should we support?", 1);
+    ask(
+      "Which payment methods or gateway should we support?",
+      1,
+      missing.at(-1),
+    );
   }
   if (
     confirmed.length === 0 &&
@@ -340,12 +371,71 @@ export function analyze(input, entities = []) {
     !unclear.some((x) => x.label === "Project scope")
   ) {
     add(missing, "Project scope", "", "To be confirmed");
-    ask(types[0][2], 0);
+    ask(types[0][2], 0, missing.at(-1));
   }
+  function gap(label, question) {
+    add(missing, label, "", "To be confirmed");
+    ask(question, 1, missing.at(-1));
+  }
+  if (
+    /\b(?:mobile app|app|application)\b/i.test(input) &&
+    !/\b(?:ios|iphone|android|cross.platform|web app|desktop app)\b/i.test(
+      input,
+    )
+  )
+    gap(
+      "Platforms",
+      "Which platforms do you need at launch — iOS, Android or both?",
+    );
+  if (
+    /\b(?:logo|brand identity)\b/i.test(input) &&
+    !/\b(?:svg|png|eps|pdf|jpeg|jpg|vector)\b/i.test(input)
+  )
+    gap(
+      "File formats",
+      "Which logo file formats and sizes do you need for print and digital use?",
+    );
+  if (
+    /\b(?:e-?commerce|online store|clothing store|online shop)\b/i.test(
+      input,
+    ) &&
+    !/\b(?:shipping|pickup|delivery method|digital downloads?)\b/i.test(input)
+  )
+    gap(
+      "Fulfilment",
+      "How should customers receive orders — shipping, pickup or digital delivery?",
+    );
+  if (
+    /\b(?:education platform|online courses?|learning platform)\b/i.test(
+      input,
+    ) &&
+    !/\b(?:teacher|instructor|educator|course admin)\b/i.test(input)
+  )
+    gap(
+      "Course management",
+      "Who should be able to publish courses and update lessons?",
+    );
   const describe = (value) =>
     /^website for (my|our) business[.!]?$/i.test(value)
       ? "Business website"
       : value;
+  const prompts = questions.sort((a, b) => a.rank - b.rank);
+  const qs = prompts.slice(0, 5).map((x) => x.text);
+  return {
+    confirmed,
+    unclear,
+    missing,
+    checklist: checklist.map(describe),
+    questions: qs,
+    prompts,
+    brief: formatBrief({ confirmed, unclear, missing }, describe),
+  };
+}
+export function formatBrief(
+  { confirmed, unclear, missing },
+  describe = (x) =>
+    /^website for (my|our) business[.!]?$/i.test(x) ? "Business website" : x,
+) {
   const design = [
     ...new Set(
       unclear
@@ -366,26 +456,17 @@ export function analyze(input, entities = []) {
     title +
     "\n" +
     (lines.length ? lines.map((s) => "• " + s).join("\n") : "None identified.");
-  const qs = questions
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, 5)
-    .map((a) => a.text);
-  return {
-    confirmed,
-    unclear,
-    missing,
-    checklist: checklist.map(describe),
-    questions: qs,
-    brief: [
-      block(
-        "CONFIRMED",
-        confirmed.map((x) => x.label + " — " + describe(x.quote)),
+  return [
+    block(
+      "CONFIRMED",
+      confirmed.map(
+        (x) => x.label + " — " + (x.answer ? x.detail : describe(x.quote)),
       ),
-      block("UNCLEAR", pending),
-      block(
-        "MISSING",
-        missing.map((x) => x.label),
-      ),
-    ].join("\n\n"),
-  };
+    ),
+    block("UNCLEAR", pending),
+    block(
+      "MISSING",
+      missing.map((x) => x.label),
+    ),
+  ].join("\n\n");
 }

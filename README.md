@@ -51,4 +51,6 @@ The PDF module and DejaVu Sans font load on demand. jsPDF generates the report i
 
 ## Demo for judges
 
-Choose **Mixed signals** and analyze. Open **Score breakdown & risks**. Four of nine distinct topics are settled (44%). Select **Unclear**, then either checkout quote to see the conflicting instruction in context. The checklist excludes checkout and tentative reviews. **Ask first** opens the editable question about checkout. Use **Edit request** to resolve the conflict and reanalyze. Save edits first because a new analysis creates a separate review.
+Choose **Mixed signals** and analyze. Open **Score breakdown & risks**. Four of nine distinct topics are settled (44%). Select **Unclear**, then either checkout quote to see the conflicting instruction in context. The checklist excludes checkout and tentative reviews. **Ask first** opens the editable question about checkout. Choose **Record client answer**, enter “No checkout at launch”, then confirm. Readiness rises to 56%. Review suggested deliverables before saving. The PDF includes decisions, remaining questions and the original request.
+
+For reviews created before the client-answer update, save your edits and reanalyze the original first. Older history entries lack question-to-finding links.

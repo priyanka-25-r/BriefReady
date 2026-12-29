@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { assess } from "./insights.js";
 import { blocks } from "./export.js";
 export function buildPdf(data, font) {
   const doc = new jsPDF({
@@ -29,6 +30,37 @@ export function buildPdf(data, font) {
     y = 73;
   }
   page();
+  if (data.confirmed && data.missing && data.unclear) {
+    const { score, settled, fields } = assess(data);
+    doc.setFillColor("#f3f1ff").roundedRect(40, y, 515, 51, 7, 7, "F");
+    label(score + "% readiness", 53, y + 22, 14, "#5831b8");
+    label(
+      settled + " of " + fields.length + " topics settled",
+      53,
+      y + 38,
+      10,
+      "#47445b",
+    );
+    label(
+      data.questions.length +
+        (data.questions.length === 1
+          ? " question listed"
+          : " questions listed"),
+      410,
+      y + 22,
+      10,
+      "#47445b",
+    );
+    label(
+      (data.replies?.length || 0) +
+        (data.replies?.length === 1 ? " client decision" : " client decisions"),
+      410,
+      y + 38,
+      10,
+      "#47445b",
+    );
+    y += 65;
+  }
   for (const [name, values] of blocks(data)) {
     const [fg, bg] = {
       CONFIRMED: ["#086348", "#e6f7ef"],

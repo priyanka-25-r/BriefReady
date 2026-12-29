@@ -62,6 +62,106 @@ const statuses = [
   ["missing", "Missing", CircleDashed],
 ];
 import { assess } from "./insights.js";
+import { confirmAnswer } from "./replies.js";
+
+function SourceText({ text, unclear, quote }) {
+  const spans = [];
+  for (const q of [quote, ...unclear.map((x) => x.quote)]) {
+    if (!q) continue;
+    const start = text.indexOf(q),
+      end = start + q.length;
+    if (start < 0 || spans.some((s) => s.start < end && s.end > start))
+      continue;
+    spans.push({ start, end, active: q === quote });
+  }
+  let offset = 0;
+  const nodes = [];
+  for (const { start, end, active } of spans.sort(
+    (a, b) => a.start - b.start,
+  )) {
+    nodes.push(
+      text.slice(offset, start),
+      <mark key={start} className={active ? "selectedQuote" : "riskQuote"}>
+        {text.slice(start, end)}
+      </mark>,
+    );
+    offset = end;
+  }
+  return (
+    <>
+      {nodes}
+      {text.slice(offset)}
+    </>
+  );
+}
+
+function Reply({ data, index, apply }) {
+  const [answer, setAnswer] = useState(""),
+    [error, setError] = useState(""),
+    [task, setTask] = useState(null);
+  const meta = data.prompts?.[index];
+  const proposed =
+    [
+      "Functionality",
+      "Page list",
+      "Platforms",
+      "File formats",
+      "Project scope",
+      "Contact method",
+      "Payment method",
+      "Fulfilment",
+      "Course management",
+    ].includes(meta?.label) &&
+    !/^(no|none|exclude|without|do not|don't|skip)\b/i.test(answer.trim())
+      ? answer
+      : "";
+  return (
+    <details className="reply">
+      <summary>Record client answer</summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          try {
+            apply(confirmAnswer(data, index, answer, task ?? proposed));
+          } catch (err) {
+            setError(err.message);
+          }
+        }}
+      >
+        <label>
+          Client decision · {meta?.label || "Custom question"}
+          <textarea
+            aria-label={"Client answer " + (index + 1)}
+            value={answer}
+            onChange={(e) => {
+              setAnswer(e.target.value);
+              setError("");
+            }}
+            rows={2}
+            maxLength={600}
+            placeholder="Enter the agreed decision…"
+            required
+          />
+        </label>
+        <label>
+          New checklist item <small>Leave blank to skip</small>
+          <input
+            aria-label={"New checklist item " + (index + 1)}
+            value={task ?? proposed}
+            maxLength={600}
+            onChange={(e) => setTask(e.target.value)}
+            placeholder="Optional deliverable"
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" disabled={!answer.trim()}>
+          <Check /> Confirm &amp; update brief
+        </button>
+      </form>
+    </details>
+  );
+}
+
 function Snapshot({ data, showQuestions }) {
   const { fields, settled, score, risks } = assess(data);
   function jump(key) {
@@ -90,7 +190,7 @@ function Snapshot({ data, showQuestions }) {
                 strokeDashoffset={100 - score}
               />
             </svg>
-            <strong>{score}%</strong>
+            <strong aria-live="polite">{score}%</strong>
           </div>
           <div>
             <h3>Request readiness</h3>
@@ -129,9 +229,9 @@ function Snapshot({ data, showQuestions }) {
       <details>
         <summary>Score breakdown &amp; risks ({risks.length})</summary>
         <p>
-          Each distinct topic in the original review counts once. An unclear or
-          missing finding keeps that topic open. Edit the request and analyze
-          again to update this score.
+          Each topic counts once. Unclear or missing findings keep it open.
+          Confirm a client answer in Questions to recalculate readiness. Draft
+          edits alone do not change the score.
         </p>
         <div className="breakdown">
           <div>
@@ -386,7 +486,7 @@ function App() {
   useEffect(() => {
     source.current?.querySelector("mark")?.scrollIntoView({ block: "nearest" });
   }, [quote]);
-  const idx = quote ? text.indexOf(quote) : -1;
+
   return (
     <>
       <header>
@@ -579,16 +679,17 @@ function App() {
                   Original request
                 </h3>
                 <p className="original">
-                  {idx < 0 ? (
-                    text
-                  ) : (
-                    <>
-                      {text.slice(0, idx)}
-                      <mark>{quote}</mark>
-                      {text.slice(idx + quote.length)}
-                    </>
-                  )}
+                  <SourceText
+                    text={text}
+                    unclear={data.unclear}
+                    quote={quote}
+                  />
                 </p>
+                {data.unclear.length > 0 && (
+                  <small className="riskKey">
+                    Amber highlights show wording to clarify.
+                  </small>
+                )}
                 {data.entities?.length > 0 && (
                   <div className="facts">
                     {data.entities.map(({ type, value }, i) => (
@@ -679,12 +780,19 @@ function App() {
               {tab === "brief" ? (
                 <textarea
                   className="draft"
+                  key="draft"
                   aria-label="Edit project brief"
                   value={data.brief}
                   onChange={(e) => change({ brief: e.target.value })}
                 />
               ) : (
                 <>
+                  {tab === "questions" && (
+                    <div className="guide">
+                      Confirm an answer to update your brief and score. Review
+                      the proposed checklist item before saving.
+                    </div>
+                  )}
                   {!data[tab].length && (
                     <p>
                       {tab === "questions"
@@ -693,60 +801,116 @@ function App() {
                     </p>
                   )}
                   {data[tab].map((s, i) => (
-                    <div className="item" key={i}>
-                      {tab === "questions" ? (
-                        <b>{i + 1}.</b>
-                      ) : (
-                        <input
-                          type="checkbox"
-                          aria-label={"Complete item " + (i + 1)}
-                          checked={data.checked.includes(i)}
+                    <div
+                      key={
+                        tab +
+                        data.id +
+                        (data.prompts?.[i]?.id || data.prompts?.[i]?.text || i)
+                      }
+                    >
+                      <div className="item">
+                        {tab === "questions" ? (
+                          <b>{i + 1}.</b>
+                        ) : (
+                          <input
+                            type="checkbox"
+                            aria-label={"Complete item " + (i + 1)}
+                            checked={data.checked.includes(i)}
+                            onChange={(e) =>
+                              change({
+                                checked: e.target.checked
+                                  ? [...data.checked, i]
+                                  : data.checked.filter((x) => x !== i),
+                              })
+                            }
+                          />
+                        )}
+                        <textarea
+                          aria-label={"Edit item " + (i + 1)}
+                          rows="2"
+                          value={s}
                           onChange={(e) =>
                             change({
-                              checked: e.target.checked
-                                ? [...data.checked, i]
-                                : data.checked.filter((x) => x !== i),
+                              [tab]: data[tab].map((x, j) =>
+                                j === i ? e.target.value : x,
+                              ),
                             })
                           }
                         />
+                        <button
+                          aria-label="Remove item"
+                          onClick={() =>
+                            change({
+                              ...(tab === "questions"
+                                ? {
+                                    prompts: (data.prompts || []).filter(
+                                      (_, j) => i !== j,
+                                    ),
+                                  }
+                                : {}),
+                              [tab]: data[tab].filter((_, j) => i !== j),
+                              checked:
+                                tab === "questions"
+                                  ? data.checked
+                                  : data.checked
+                                      .filter((x) => x !== i)
+                                      .map((x) => (x > i ? x - 1 : x)),
+                            })
+                          }
+                        >
+                          <X />
+                        </button>
+                      </div>
+                      {tab === "questions" && (
+                        <Reply
+                          data={data}
+                          index={i}
+                          apply={(next) => {
+                            update(next);
+                            highlight("");
+                            toast(
+                              "Brief updated · " +
+                                assess(next).score +
+                                "% ready",
+                            );
+                          }}
+                        />
                       )}
-                      <textarea
-                        aria-label={"Edit item " + (i + 1)}
-                        rows="2"
-                        value={s}
-                        onChange={(e) =>
-                          change({
-                            [tab]: data[tab].map((x, j) =>
-                              j === i ? e.target.value : x,
-                            ),
-                          })
-                        }
-                      />
-                      <button
-                        aria-label="Remove item"
-                        onClick={() =>
-                          change({
-                            [tab]: data[tab].filter((_, j) => i !== j),
-                            checked:
-                              tab === "questions"
-                                ? data.checked
-                                : data.checked
-                                    .filter((x) => x !== i)
-                                    .map((x) => (x > i ? x - 1 : x)),
-                          })
-                        }
-                      >
-                        <X />
-                      </button>
                     </div>
                   ))}
                   <button
                     className="sub add"
-                    onClick={() => change({ [tab]: [...data[tab], ""] })}
+                    onClick={() => {
+                      const extra = {};
+                      if (tab === "questions") {
+                        const prompts = [...(data.prompts || [])];
+                        prompts.splice(data.questions.length, 0, {
+                          text: "",
+                          label: "Client decision",
+                          id: Date.now(),
+                        });
+                        extra.prompts = prompts;
+                      }
+                      change({ ...extra, [tab]: [...data[tab], ""] });
+                    }}
                   >
                     <Plus />
                     Add {tab === "questions" ? "question" : "deliverable"}
                   </button>
+                  {tab === "questions" && !!data.replies?.length && (
+                    <div className="decisions">
+                      <h3>Client decisions</h3>
+                      {data.replies.map((r, i) => (
+                        <div key={i}>
+                          <b>{r.question}</b>
+                          <p>{r.answer}</p>
+                          {r.evidence?.map((q) => (
+                            <small key={q}>Originally “{q}”</small>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </>
               )}
               <small>
@@ -828,9 +992,10 @@ function App() {
               </p>
               <h3>3. Edit and share</h3>
               <p>
-                Refine the draft, checklist and questions separately. Copy a
-                section or download the complete review as PDF or TXT. Review
-                history is kept in this tab only.
+                In Questions, record a client answer and review any proposed
+                task. Confirm it to update the draft and score. Copy a section
+                or download the complete review as PDF or TXT. Review history is
+                kept in this tab only.
               </p>
             </>
           )}

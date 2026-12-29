@@ -16,6 +16,16 @@ export function blocks(data) {
       ),
     ],
     ["CLIENT QUESTIONS", data.questions.map((s, i) => i + 1 + ". " + s)],
+    ...(data.replies?.length
+      ? [
+          [
+            "CLIENT DECISIONS",
+            data.replies.map(
+              (r, i) => i + 1 + ". " + r.question + " — " + r.answer,
+            ),
+          ],
+        ]
+      : []),
     ["ORIGINAL REQUEST", [data.text]],
   );
   return result;

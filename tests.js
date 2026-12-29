@@ -167,3 +167,67 @@ test("score counts distinct topics and open issues override confirmed ones", () 
   assert.equal(r.score, 50);
   assert.equal(r.settled, 1);
 });
+import { confirmAnswer } from "./replies.js";
+const fixture = (text) => ({ text, ...analyze(text), checked: [] });
+test("answer updates the brief, score and optional checklist while preserving the request", () => {
+  const d = fixture("Build a website with Home and Contact.");
+  const next = confirmAnswer(
+    d,
+    d.questions.findIndex((x) => x.includes("contact form")),
+    "Use a contact form.",
+    "Build contact form",
+  );
+  assert.equal(next.text, d.text);
+  assert.ok(assess(next).score > assess(d).score);
+  assert.ok(!next.missing.some((x) => x.label === "Contact method"));
+  assert.ok(next.brief.includes("Use a contact form."));
+  assert.ok(next.checklist.includes("Build contact form"));
+  assert.ok(plain(next).includes("CLIENT DECISIONS"));
+});
+test("independent conflicts stay open and missing prompts refill", () => {
+  const d = fixture(
+    "Build a website. Budget ₹20,000. Budget ₹40,000. Deliver by 15 February 2027. The final deadline is 28 February 2027.",
+  );
+  assert.equal(
+    d.unclear.filter((x) => x.label === "Conflicting details").length,
+    4,
+  );
+  const next = confirmAnswer(d, 0, "₹40,000", "");
+  assert.equal(
+    next.unclear.filter((x) => x.label === "Conflicting details").length,
+    2,
+  );
+  assert.equal(next.questions.length, 5);
+  assert.match(next.questions[0], /deadline/);
+});
+test("manual edits and checks survive confirmation", () => {
+  const d = fixture("Build a website.");
+  d.brief = "Keep my custom draft";
+  d.checked = [0];
+  d.questions[1] = "Which screens?";
+  const next = confirmAnswer(d, 0, "Search", "Search");
+  assert.match(next.brief, /Keep my custom draft/);
+  assert.equal(next.questions[0], "Which screens?");
+  assert.deepEqual(next.checked, [0]);
+});
+test("vague placeholders keep questions open", () => {
+  const d = fixture("Build an app.");
+  for (const reply of ["", "TBD", "maybe", "not sure"])
+    assert.throws(() => confirmAnswer(d, 0, reply, ""));
+});
+test("project-specific questions", () => {
+  for (const [text, re] of [
+    ["Build a mobile app.", /iOS/],
+    ["Design a logo.", /file formats/],
+    ["Create an online store.", /shipping/],
+    ["Build an education platform.", /courses/],
+  ])
+    assert.ok(analyze(text).questions.some((q) => re.test(q)));
+});
+test("equivalent shorthand amounts do not produce false budget conflicts", () => {
+  assert.ok(
+    !analyze("Budget ₹50k. Budget ₹50,000.").unclear.some(
+      (x) => x.label === "Conflicting details",
+    ),
+  );
+});
