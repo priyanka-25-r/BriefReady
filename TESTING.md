@@ -19,4 +19,8 @@ Test very long repeated quotes, multiple currencies, implicit deadlines, clipboa
 
 ## Export checks
 
-Two additional tests check grouped visual questions and budget prioritization, then edited text, checked items and multi-page generation. The suite now contains 26 tests.
+Two additional tests check grouped visual questions and budget prioritization, then edited text, checked items and multi-page generation.
+
+## Current release
+
+32 passing checks include the 24 above, two for grouped visual questions and export pagination, and six for informal wording, May dates, optional features, independent payment questions, duplicate conflict prompts and score precedence. Local Chromium runs at 1366, 390 (dark theme) and 320 CSS pixels covered Mixed signals, expanding risk details, jumping to Questions, editing the first question and draft, checking an item, checking the clipboard and downloading both formats.

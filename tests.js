@@ -126,3 +126,44 @@ test("exports use edits and paginate long input", () => {
   assert.ok(doc.getNumberOfPages() > 1);
   assert.ok(doc.output("arraybuffer").byteLength > 1000);
 });
+import { assess } from "./insights.js";
+test("chat greeting and tentative date do not create work", () => {
+  const r = analyze(
+    "Hey bro, need a simple website for my clothing brand. Something cool like Myntra. Can you finish it quickly? Price should be reasonable.",
+  );
+  assert.deepEqual(r.checklist, ["website for my clothing brand"]);
+  for (const key of ["date", "visual", "budget"])
+    assert.equal(r.questions.filter((q) => q.includes(key)).length, 1);
+});
+test("May as a date", () =>
+  assert.equal(analyze("Launch by 20 May.").confirmed[0].label, "Deadline"));
+test("inline optional work stays separate", () => {
+  const r = analyze("Build an app and maybe add reviews.");
+  assert.deepEqual(r.checklist, ["Build an app"]);
+  assert.ok(assess(r).risks.some(([name]) => name === "Optional work"));
+});
+test("unrelated exclusions do not suppress payment follow-up", () => {
+  assert.ok(
+    analyze("Build a website with checkout. No login.").questions.some((q) =>
+      q.includes("gateway"),
+    ),
+  );
+  assert.ok(
+    !analyze("Maybe add checkout.").questions.some((q) =>
+      q.includes("gateway"),
+    ),
+  );
+});
+test("conflicts take priority once", () => {
+  const r = analyze("Build an app with login. No login. Maybe add reviews.");
+  assert.equal(r.questions[0], "Should we include or exclude login at launch?");
+  assert.equal(r.questions.filter((q) => q.includes("login")).length, 1);
+  assert.equal(assess(r).risks[0][0], "Scope conflict");
+});
+test("score counts distinct topics and open issues override confirmed ones", () => {
+  const d = { label: "Deadline" },
+    f = { label: "Functionality" };
+  const r = assess({ confirmed: [d, f, f], missing: [], unclear: [d] });
+  assert.equal(r.score, 50);
+  assert.equal(r.settled, 1);
+});

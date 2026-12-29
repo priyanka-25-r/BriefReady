@@ -36,6 +36,11 @@ import { analyze } from "./engine.js";
 import "./style.css";
 const examples = [
   [
+    TriangleAlert,
+    "Mixed signals",
+    "Build a storefront website with checkout. No checkout at launch. Maybe add reviews. We will supply product photos. Launch by 20 May. Budget ₹50,000.",
+  ],
+  [
     Globe,
     "Website",
     "We need a modern 3-page website for our bakery: Home, Menu and Contact. We will send the menu and photos. It should be mobile-friendly. We need it ASAP.",
@@ -56,6 +61,110 @@ const statuses = [
   ["unclear", "Unclear", TriangleAlert],
   ["missing", "Missing", CircleDashed],
 ];
+import { assess } from "./insights.js";
+function Snapshot({ data, showQuestions }) {
+  const { fields, settled, score, risks } = assess(data);
+  function jump(key) {
+    const el = document.getElementById(key);
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+  return (
+    <section className="snapshot" aria-label="Request readiness">
+      <div className="summaryGrid">
+        <div className="reading">
+          <div className="dial">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="43" />
+              <circle
+                cx="50"
+                cy="50"
+                r="43"
+                pathLength="100"
+                strokeDasharray="100"
+                strokeDashoffset={100 - score}
+              />
+            </svg>
+            <strong>{score}%</strong>
+          </div>
+          <div>
+            <h3>Request readiness</h3>
+            <small>
+              {settled} of {fields.length} topics settled
+            </small>
+          </div>
+        </div>
+        <div className="meter">
+          {statuses.map(([k, name, Icon]) => (
+            <button key={k} onClick={() => jump(k)}>
+              <span>
+                <Icon />
+                {name}
+              </span>
+              <b>{data[k].length}</b>
+              <i>
+                <u
+                  style={{
+                    width:
+                      (100 * data[k].length) /
+                        Math.max(
+                          1,
+                          data.confirmed.length +
+                            data.missing.length +
+                            data.unclear.length,
+                        ) +
+                      "%",
+                  }}
+                />
+              </i>
+            </button>
+          ))}
+        </div>
+      </div>
+      <details>
+        <summary>Score breakdown &amp; risks ({risks.length})</summary>
+        <p>
+          Each distinct topic in the original review counts once. An unclear or
+          missing finding keeps that topic open. Edit the request and analyze
+          again to update this score.
+        </p>
+        <div className="breakdown">
+          <div>
+            {fields.map(([name, state]) => (
+              <button key={name} onClick={() => jump(state.toLowerCase())}>
+                {name}
+                <b>{state}</b>
+              </button>
+            ))}
+          </div>
+          <div>
+            {risks.length === 0 && (
+              <p>No preset risks flagged. Verify the source before sharing.</p>
+            )}
+            {risks.map(([title, action, k]) => (
+              <button key={title} onClick={() => jump(k)}>
+                <strong>{title}</strong>
+                {action}
+              </button>
+            ))}
+          </div>
+        </div>
+      </details>
+      {data.questions[0] && (
+        <button className="firstAsk" onClick={showQuestions}>
+          <span>Ask first</span>
+          {data.questions[0]}
+          <span aria-hidden="true">→</span>
+        </button>
+      )}
+    </section>
+  );
+}
 function Waves() {
   const ref = useRef();
   useEffect(() => {
@@ -141,7 +250,9 @@ const read = (key, fallback) => {
   }
 };
 function App() {
-  const [dark, theme] = useState(read("theme", false)),
+  const [dark, theme] = useState(
+      read("theme", matchMedia("(prefers-color-scheme: dark)").matches),
+    ),
     [text, set] = useState(""),
     [data, update] = useState(null),
     [busy, loading] = useState(false),
@@ -318,13 +429,26 @@ function App() {
           <Waves />
           <div className="intro">
             <h1>
-              Turn a request into a <em>clear brief.</em>
+              From rough notes to{" "}
+              <em>
+                clear briefs.
+                <svg
+                  viewBox="0 0 300 16"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 12 Q115 -3 296 9 M47 13 Q172 3 257 13"
+                    pathLength="1"
+                  />
+                </svg>
+              </em>
             </h1>
             <p className="subtitle">
-              Find confirmed requirements, spot missing details, and get
-              questions to ask your client.
+              See what’s agreed, flag risks and decide what to ask your client
+              first.
             </p>
-            <section className="composer">
+            <section className="composer" aria-busy={busy}>
               <div className="row">
                 <label htmlFor="request">
                   <FileText />
@@ -442,6 +566,16 @@ function App() {
               </button>
             </div>
           </div>
+          <Snapshot
+            key={data.id}
+            data={data}
+            showQuestions={() => {
+              select("questions");
+              requestAnimationFrame(() =>
+                document.querySelector(".editor textarea")?.focus(),
+              );
+            }}
+          />
           <div className="layout">
             <div className="left">
               <section ref={source}>
@@ -476,7 +610,7 @@ function App() {
                 </small>
               </section>
               {statuses.map(([k, name, Icon]) => (
-                <section key={k} className={k}>
+                <section key={k} id={k} tabIndex={-1} className={k}>
                   <h3>
                     <Icon />
                     {name} <span>{data[k].length}</span>

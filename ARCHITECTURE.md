@@ -28,3 +28,7 @@ React and React DOM 18.3.1, lucide-react 0.468.0, Inter and Manrope via Fontsour
 ## Export
 
 export.js maps current edits, checklist states and the original request to report sections. pdf.js uses jsPDF and the DejaVu Sans font in the browser. The build distributes the font license at /font-license.txt. Text export needs no extra request.
+
+## Review summary
+
+insights.js groups findings by exact label. The numerator counts labels with confirmed evidence only. The denominator counts all distinct labels, including the generic conflict category when present. The rounded percentage describes this source review only. Multiple issues with one label count once, and the list of labels can change across requests. This heuristic does not estimate accuracy or delivery probability. The status bars count individual findings. Risk prompts use the open labels plus tentative wording. Editing the draft does not modify this evidence. The first-question shortcut follows the current editable list.

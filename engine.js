@@ -9,9 +9,9 @@ const feature =
 const owner =
   /\b(?:supply|send|provide|supplies|provided|handle|responsible|owns?|share|prepare|write|give|furnish|have (?:the |our )?(?:copy|content|photos|images|assets))\b/i;
 const money =
-  /[₹$€£]|\b(?:budget|cost|inr|usd|rupees|eur|gbp|rs\.?|dollars)\b/i;
+  /[₹$€£]|\b(?:budget|price|cost|inr|usd|rupees|eur|gbp|rs\.?|dollars)\b/i;
 const style =
-  /\b(?:design|theme|style|attractive|modern|clean|font|colour|color|blue|red|green|yellow|black|white|sleek|minimal|look|professional|beautiful|aesthetic|visual|premium|branding|brand guidelines)\b/i;
+  /\b(?:simple|cool|design|theme|style|attractive|modern|clean|font|colour|color|blue|red|green|yellow|black|white|sleek|minimal|look|professional|beautiful|aesthetic|visual|premium|branding|brand guidelines)\b/i;
 const done =
   /\b(?:approved?|approval|sign.off|acceptance|successful|success criteria|considered done|passes?|accept when|deemed complete|complete when)\b/i;
 const neg =
@@ -51,13 +51,25 @@ function fragments(input) {
   for (let line of input.split(
     /(?:[;\n]+|(?<=[.!?])\s+|\s+(?:but|however)\s+)/i,
   )) {
-    line = clean(line);
+    line = clean(line).replace(
+      /^(?:(?:hey|hi|hello)(?: (?:bro|team|there|sir|guys))?|actually)\b[ ,!.:-]*/i,
+      "",
+    );
     if (!line || /^(hi|thanks|hello|hey|thank you)[!. ]*$/i.test(line))
       continue;
     const unsure =
-      /\b(may|maybe|possibly|might|could|optional|considering|if possible|not sure|or)\b/i.test(
-        line,
+      /\b(may(?!\s+\d)|maybe|possibly|might|could|optional|considering|if possible|not sure|or)\b/i.test(
+        line.replace(/\d+ May\b/gi, ""),
       ) || line.endsWith("?");
+    const split = line.split(
+      /(?:,\s*|\s+)(?=(?:and )?(?:maybe|possibly|optional|if possible|no (?:login|checkout|payments?)|we might)\b)/i,
+    );
+    if (split.length > 1) {
+      split.forEach((part) =>
+        out.push(...fragments(part.replace(/^and /i, ""))),
+      );
+      continue;
+    }
     if (unsure || neg.test(line) || owner.test(line)) {
       out.push([line, unsure]);
       continue;
@@ -80,7 +92,8 @@ export function analyze(input, entities = []) {
     checklist = [];
   const parts = fragments(input),
     seen = new Set(),
-    conflicts = new Set();
+    conflicts = new Set(),
+    reasons = new Map();
   for (const re of [
     /\blogin\b/i,
     /\bcheckout\b/i,
@@ -95,7 +108,15 @@ export function analyze(input, entities = []) {
   ]) {
     const found = parts.filter(([s]) => re.test(s));
     if (found.some(([s]) => neg.test(s)) && found.some(([s]) => !neg.test(s)))
-      found.forEach(([s]) => conflicts.add(s));
+      found.forEach(([s]) => {
+        conflicts.add(s);
+        reasons.set(
+          s,
+          "Should we include or exclude " +
+            found[0][0].match(re)[0].toLowerCase() +
+            " at launch?",
+        );
+      });
   }
   for (const re of [
     /\b(\d+)[ -]pages?\b/i,
@@ -103,8 +124,26 @@ export function analyze(input, entities = []) {
     /\b(?:by|due|deadline[: ]*)\s+(\d+\s+\w+|\w+\s+\d+|\d+[-/]\d+[-/]\d+)/i,
   ]) {
     const found = parts.filter(([s]) => re.test(s));
-    if (new Set(found.map(([s]) => s.match(re)[1].toLowerCase())).size > 1)
-      found.forEach(([s]) => conflicts.add(s));
+    if (
+      new Set(
+        found.map(([s]) => s.match(re)[1].toLowerCase().replaceAll(",", "")),
+      ).size > 1
+    )
+      found.forEach(([s]) => {
+        conflicts.add(s);
+        reasons.set(
+          s,
+          "Which " +
+            (/pages/i.test(re.source)
+              ? "page count"
+              : re.source.includes("₹")
+                ? "budget"
+                : "deadline") +
+            " should we use — " +
+            [...new Set(found.map(([t]) => t.match(re)[0]))].join(" or ") +
+            "?",
+        );
+      });
   }
   const ask = (q, rank) => {
     if (!questions.some((x) => x.text === q)) questions.push({ text: q, rank });
@@ -167,7 +206,13 @@ export function analyze(input, entities = []) {
         style.test(term) || /simple|nice|beautiful|cool/i.test(term);
       add(
         unclear,
-        conflict ? "Conflicting details" : visual ? "Visual direction" : label,
+        conflict
+          ? "Conflicting details"
+          : category === 5 || category === 2
+            ? label
+            : visual
+              ? "Visual direction"
+              : label,
         s,
         conflict
           ? "Another statement may contradict this one."
@@ -179,19 +224,29 @@ export function analyze(input, entities = []) {
       );
       ask(
         conflict
-          ? "Which requirement should we follow for “" + term + "”?"
-          : unsure
-            ? "Should “" + s.slice(0, 95) + "” be included in the agreed scope?"
-            : visual
-              ? types[6][2]
-              : time.test(s)
-                ? types[2][2]
-                : money.test(s) || facts.some((x) => x.type === "MONEY")
-                  ? types[5][2]
-                  : "Could you clarify what “" +
-                    term +
-                    "” means for this project?",
-        conflict ? 0 : unsure ? 1 : 2,
+          ? reasons.get(s)
+          : category === 2 || category === 5
+            ? types[category][2]
+            : unsure
+              ? "Should “" +
+                s.slice(0, 95) +
+                "” be included in the agreed scope?"
+              : visual
+                ? types[6][2]
+                : time.test(s)
+                  ? types[2][2]
+                  : money.test(s) || facts.some((x) => x.type === "MONEY")
+                    ? types[5][2]
+                    : "Could you clarify what “" +
+                      term +
+                      "” means for this project?",
+        conflict
+          ? -1
+          : category === 2 || category === 5
+            ? 1.5
+            : unsure
+              ? 1.8
+              : 2,
       );
       if (
         unsure ||
@@ -245,6 +300,7 @@ export function analyze(input, entities = []) {
     )
       return;
     if (
+      unclear.some((x) => x.label === label) ||
       re.test(input) ||
       (i === 1 && !digital) ||
       (i === 6 &&
@@ -270,12 +326,21 @@ export function analyze(input, entities = []) {
     ask("Should visitors use a contact form or see contact details only?", 1);
   }
   if (
-    /payments?|checkout/i.test(input) &&
-    !neg.test(input) &&
+    confirmed.some(
+      (x) => /payments?|checkout/i.test(x.quote) && !neg.test(x.quote),
+    ) &&
     !/stripe|paypal|razorpay|paytm|upi/i.test(input)
   ) {
     add(missing, "Payment method", "", "To be confirmed");
     ask("Which payment methods or gateway should we support?", 1);
+  }
+  if (
+    confirmed.length === 0 &&
+    !missing.some((x) => x.label === "Project scope") &&
+    !unclear.some((x) => x.label === "Project scope")
+  ) {
+    add(missing, "Project scope", "", "To be confirmed");
+    ask(types[0][2], 0);
   }
   const describe = (value) =>
     /^website for (my|our) business[.!]?$/i.test(value)

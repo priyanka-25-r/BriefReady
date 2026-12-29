@@ -8,7 +8,7 @@ BriefReady reviews an English client request before a freelancer estimates the w
 
 ## Try it in a minute
 
-1. Choose **Website**, **Mobile app** or **Brand design**, or paste up to 5,000 characters. Remove confidential details first.
+1. Choose **Mixed signals**, **Website**, **Mobile app** or **Brand design**, or paste up to 5,000 characters. Remove confidential details first.
 2. Select **Analyze request**. Compare Confirmed, Unclear and Missing with the original.
 3. Edit the draft, checklist and questions independently. Verify assumptions with the client.
 4. Use **Copy** for one section, **Copy all** for the whole brief, or download a color-coded PDF or TXT file. The full export includes the original request.
@@ -48,3 +48,7 @@ These are assigned areas of responsibility. The report distinguishes project-lev
 ## Export formats
 
 The PDF module and DejaVu Sans font load on demand. jsPDF generates the report in the browser. Keep CONFIRMED, UNCLEAR and MISSING on separate lines to retain color-coded headings. Both formats include the original client message. Review it before sharing. For older reviews, reanalyze the original to get the new layout. Save any manual edits first.
+
+## Demo for judges
+
+Choose **Mixed signals** and analyze. Open **Score breakdown & risks**. Four of nine distinct topics are settled (44%). Select **Unclear**, then either checkout quote to see the conflicting instruction in context. The checklist excludes checkout and tentative reviews. **Ask first** opens the editable question about checkout. Use **Edit request** to resolve the conflict and reanalyze. Save edits first because a new analysis creates a separate review.
