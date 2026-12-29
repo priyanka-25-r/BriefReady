@@ -250,9 +250,7 @@ const read = (key, fallback) => {
   }
 };
 function App() {
-  const [dark, theme] = useState(
-      read("theme", matchMedia("(prefers-color-scheme: dark)").matches),
-    ),
+  const [dark, theme] = useState(false),
     [text, set] = useState(""),
     [data, update] = useState(null),
     [busy, loading] = useState(false),
@@ -267,9 +265,6 @@ function App() {
     source = useRef();
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    try {
-      sessionStorage.setItem("theme", JSON.stringify(dark));
-    } catch {}
   }, [dark]);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
